@@ -12,13 +12,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract ZIP if uploaded directly
+      - name: Prepare www assets from ZIP or root
         run: |
-          if [ ! -d "www" ]; then
+          if [ ! -f "www/index.html" ]; then
             ZIP_FILE=$(ls *.zip 2>/dev/null | head -n 1)
             if [ -n "$ZIP_FILE" ]; then
-              unzip -o "$ZIP_FILE"
+              unzip -o "$ZIP_FILE" "www/*"
             fi
+          fi
+          if [ ! -f "www/index.html" ] && [ -f "index.html" ]; then
+            mkdir -p www
+            cp index.html icon_brand.png splash_brand.jpg www/ 2>/dev/null || true
           fi
           ls -la www/
 
@@ -42,6 +46,7 @@ jobs:
 
       - name: Apply Royal Shamseh Icons & Dual Biometric Bridge
         run: |
+          python3 -m pip install --quiet pillow
           python3 - << 'PYEOF'
           import os
           from PIL import Image, ImageDraw
