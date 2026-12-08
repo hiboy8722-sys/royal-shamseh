@@ -1,0 +1,121 @@
+name: Build AI STAKE Royal V14.0 APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract ZIP if uploaded directly
+        run: |
+          if [ ! -d "www" ]; then
+            ZIP_FILE=$(ls *.zip 2>/dev/null | head -n 1)
+            if [ -n "$ZIP_FILE" ]; then
+              unzip -o "$ZIP_FILE"
+            fi
+          fi
+          ls -la www/
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Initialize Capacitor Android Project
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "AI STAKE Royal" "com.aistake.royalshamseh" --web-dir www
+          npx cap add android
+
+      - name: Apply Royal Shamseh Icons & Dual Biometric Bridge
+        run: |
+          python3 - << 'PYEOF'
+          import os
+          from PIL import Image, ImageDraw
+          icon = Image.open("www/icon_brand.png").convert("RGBA")
+          sizes = {"mipmap-mdpi":48,"mipmap-hdpi":72,"mipmap-xhdpi":96,"mipmap-xxhdpi":144,"mipmap-xxxhdpi":192}
+          for folder, sz in sizes.items():
+              d = os.path.join("android/app/src/main/res", folder)
+              os.makedirs(d, exist_ok=True)
+              sq = icon.resize((sz, sz), Image.Resampling.LANCZOS)
+              sq.save(os.path.join(d, "ic_launcher.png"))
+              sq.save(os.path.join(d, "ic_launcher_foreground.png"))
+              mask = Image.new("L", (sz, sz), 0)
+              ImageDraw.Draw(mask).ellipse((0, 0, sz - 1, sz - 1), fill=255)
+              rnd = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
+              rnd.paste(sq, (0, 0), mask)
+              rnd.save(os.path.join(d, "ic_launcher_round.png"))
+          PYEOF
+
+          sed -i '/dependencies {/a \    implementation "androidx.biometric:biometric:1.1.0"' android/app/build.gradle
+          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
+          cat << 'JAVAEOF' > "$MAIN_ACT"
+          package com.aistake.royalshamseh;
+          import android.os.Bundle;
+          import android.webkit.JavascriptInterface;
+          import androidx.annotation.NonNull;
+          import androidx.biometric.BiometricManager;
+          import androidx.biometric.BiometricPrompt;
+          import androidx.core.content.ContextCompat;
+          import com.getcapacitor.BridgeActivity;
+          import java.util.concurrent.Executor;
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  if (this.bridge != null && this.bridge.getWebView() != null) {
+                      this.bridge.getWebView().addJavascriptInterface(new BiometricBridge(), "AndroidBiometric");
+                  }
+              }
+              public class BiometricBridge {
+                  @JavascriptInterface
+                  public void authenticate() {
+                      runOnUiThread(() -> {
+                          Executor ex = ContextCompat.getMainExecutor(MainActivity.this);
+                          BiometricPrompt p = new BiometricPrompt(MainActivity.this, ex, new BiometricPrompt.AuthenticationCallback() {
+                              @Override public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult r) {
+                                  bridge.getWebView().evaluateJavascript("window.onBiometricResult && window.onBiometricResult(true, '');", null);
+                              }
+                              @Override public void onAuthenticationError(int c, @NonNull CharSequence e) {
+                                  String s = e.toString().replace("'", "");
+                                  bridge.getWebView().evaluateJavascript("window.onBiometricResult && window.onBiometricResult(false, '" + s + "');", null);
+                              }
+                          });
+                          BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
+                              .setTitle("AI STAKE Royal V14.0")
+                              .setSubtitle("احراز هویت با اثر انگشت یا تشخیص چهره / چشم")
+                              .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG | BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+                              .build();
+                          p.authenticate(info);
+                      });
+                  }
+              }
+          }
+          JAVAEOF
+
+      - name: Sync & Build Standalone APK
+        run: |
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../AI_STAKE_Royal_V14.0.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AI_STAKE_Royal_V14.0_APK
+          path: AI_STAKE_Royal_V14.0.apk
