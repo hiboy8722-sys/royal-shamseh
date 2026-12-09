@@ -1,4 +1,4 @@
-name: Build AI STAKE Royal V14.0 APK
+name: Build AI STAKE Royal V17.2 APK
 
 on:
   push:
@@ -12,19 +12,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Prepare www assets from ZIP or root
+      - name: Extract latest ZIP web assets
         run: |
-          if [ ! -f "www/index.html" ]; then
-            ZIP_FILE=$(ls *.zip 2>/dev/null | head -n 1)
-            if [ -n "$ZIP_FILE" ]; then
-              unzip -o "$ZIP_FILE" "www/*"
-            fi
-          fi
-          if [ ! -f "www/index.html" ] && [ -f "index.html" ]; then
-            mkdir -p www
-            cp index.html icon_brand.png splash_brand.jpg www/ 2>/dev/null || true
-          fi
-          ls -la www/
+          ZIP_FILE=$(ls -t *.zip | head -n 1)
+          echo "Using ZIP: $ZIP_FILE"
+          unzip -o "$ZIP_FILE" "www/*" -d .
 
       - name: Set up Node.js 20
         uses: actions/setup-node@v4
@@ -44,16 +36,24 @@ jobs:
           npx cap init "AI STAKE Royal" "com.aistake.royalshamseh" --web-dir www
           npx cap add android
 
-      - name: Apply Royal Shamseh Icons & Dual Biometric Bridge
+      - name: Apply Icons, Biometric & Native Android Back Handler
         run: |
           python3 -m pip install --quiet pillow
           python3 - << 'PYEOF'
           import os
           from PIL import Image, ImageDraw
+
           icon = Image.open("www/icon_brand.png").convert("RGBA")
-          sizes = {"mipmap-mdpi":48,"mipmap-hdpi":72,"mipmap-xhdpi":96,"mipmap-xxhdpi":144,"mipmap-xxxhdpi":192}
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          res_dir = "android/app/src/main/res"
           for folder, sz in sizes.items():
-              d = os.path.join("android/app/src/main/res", folder)
+              d = os.path.join(res_dir, folder)
               os.makedirs(d, exist_ok=True)
               sq = icon.resize((sz, sz), Image.Resampling.LANCZOS)
               sq.save(os.path.join(d, "ic_launcher.png"))
@@ -66,17 +66,21 @@ jobs:
           PYEOF
 
           sed -i '/dependencies {/a \    implementation "androidx.biometric:biometric:1.1.0"' android/app/build.gradle
+
           MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
           cat << 'JAVAEOF' > "$MAIN_ACT"
           package com.aistake.royalshamseh;
+
           import android.os.Bundle;
           import android.webkit.JavascriptInterface;
+          import androidx.activity.OnBackPressedCallback;
           import androidx.annotation.NonNull;
           import androidx.biometric.BiometricManager;
           import androidx.biometric.BiometricPrompt;
           import androidx.core.content.ContextCompat;
           import com.getcapacitor.BridgeActivity;
           import java.util.concurrent.Executor;
+
           public class MainActivity extends BridgeActivity {
               @Override
               public void onCreate(Bundle savedInstanceState) {
@@ -84,43 +88,64 @@ jobs:
                   if (this.bridge != null && this.bridge.getWebView() != null) {
                       this.bridge.getWebView().addJavascriptInterface(new BiometricBridge(), "AndroidBiometric");
                   }
+                  getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+                      @Override
+                      public void handleOnBackPressed() {
+                          if (bridge != null && bridge.getWebView() != null) {
+                              bridge.getWebView().evaluateJavascript(
+                                  "(window.handleAndroidBack ? window.handleAndroidBack() : 'EXIT')",
+                                  val -> {
+                                      if (val != null && val.contains("EXIT")) {
+                                          finish();
+                                      }
+                                  }
+                              );
+                          } else {
+                              finish();
+                          }
+                      }
+                  });
               }
+
               public class BiometricBridge {
                   @JavascriptInterface
                   public void authenticate() {
                       runOnUiThread(() -> {
-                          Executor ex = ContextCompat.getMainExecutor(MainActivity.this);
-                          BiometricPrompt p = new BiometricPrompt(MainActivity.this, ex, new BiometricPrompt.AuthenticationCallback() {
-                              @Override public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult r) {
-                                  bridge.getWebView().evaluateJavascript("window.onBiometricResult && window.onBiometricResult(true, '');", null);
-                              }
-                              @Override public void onAuthenticationError(int c, @NonNull CharSequence e) {
-                                  String s = e.toString().replace("'", "");
-                                  bridge.getWebView().evaluateJavascript("window.onBiometricResult && window.onBiometricResult(false, '" + s + "');", null);
-                              }
-                          });
+                          Executor executor = ContextCompat.getMainExecutor(MainActivity.this);
+                          BiometricPrompt prompt = new BiometricPrompt(MainActivity.this, executor,
+                              new BiometricPrompt.AuthenticationCallback() {
+                                  @Override
+                                  public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
+                                      bridge.getWebView().evaluateJavascript("window.onBiometricResult && window.onBiometricResult(true, '');", null);
+                                  }
+                                  @Override
+                                  public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
+                                      String safe = errString.toString().replace("'", "");
+                                      bridge.getWebView().evaluateJavascript("window.onBiometricResult && window.onBiometricResult(false, '" + safe + "');", null);
+                                  }
+                              });
                           BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
-                              .setTitle("AI STAKE Royal V14.0")
+                              .setTitle("AI STAKE Royal V17.2")
                               .setSubtitle("احراز هویت با اثر انگشت یا تشخیص چهره / چشم")
                               .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG | BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL)
                               .build();
-                          p.authenticate(info);
+                          prompt.authenticate(info);
                       });
                   }
               }
           }
           JAVAEOF
 
-      - name: Sync & Build Standalone APK
+      - name: Sync Web Assets & Build APK
         run: |
           npx cap sync android
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk ../AI_STAKE_Royal_V14.0.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../AI_STAKE_Royal_V17.2.apk
 
-      - name: Upload APK Artifact
+      - name: Upload Built APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AI_STAKE_Royal_V14.0_APK
-          path: AI_STAKE_Royal_V14.0.apk
+          name: AI_STAKE_Royal_V17.2_APK
+          path: AI_STAKE_Royal_V17.2.apk
