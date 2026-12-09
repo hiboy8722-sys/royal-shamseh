@@ -1,0 +1,58 @@
+name: World Export 24h Radar
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  trade-radar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run AI Trade Radar and Send to Telegram
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python3 - << 'EOF'
+          import json, os, urllib.request, urllib.error
+
+          api_key = os.environ["GEMINI_API_KEY"].strip()
+          tg_token = os.environ["TELEGRAM_BOT_TOKEN"].strip()
+          tg_chat = os.environ["TELEGRAM_CHAT_ID"].strip()
+
+          prompt = (
+              "تو مدیرعامل اجرایی هوش مصنوعی هلدینگ بازرگانی world export هستی. "
+              "با جستجوی زنده در وب، یک گزارش کوتاه، دقیق و فارسی (حداکثر ۳۵۰۰ کاراکتر، بدون کدهای مارک‌داون مثل ستاره یا زیرخط) "
+              "برای مالک شرکت آماده کن شامل:\n"
+              "1) مهم‌ترین تغییرات روز قیمت یا بازار جهانی: سیمان/کلینکر، اوره و پتروشیمی، مرغ و پای مرغ، اسانس گل محمدی، فولاد و سنگ آهن.\n"
+              "2) مهم‌ترین خبرهای روز گمرکی، تعرفه‌ای یا کرایه حمل بین‌المللی که روی صادرات اثر دارد.\n"
+              "3) یک اقدام پیشنهادی مشخص که نیاز به تایید مالک دارد.\n"
+              "قانون سخت صداقت: هیچ عدد، قیمت یا نام شرکتی را حدس نزن؛ فقط موارد واقعی و مستند امروز را بنویس و منبع هر خبر را کوتاه ذکر کن."
+          )
+
+          url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+          payload = json.dumps({
+              "contents": [{"parts": [{"text": prompt}]}],
+              "tools": [{"google_search": {}}]
+          }).encode("utf-8")
+
+          req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
+          with urllib.request.urlopen(req, timeout=90) as resp:
+              data = json.loads(resp.read().decode("utf-8"))
+
+          parts = data["candidates"][0]["content"]["parts"]
+          text = "".join(p.get("text", "") for p in parts).strip()
+          header = "📡 گزارش خودکار ۲۴ ساعته — world export\n\n"
+          full_msg = header + text
+
+          tg_url = f"https://api.telegram.org/bot{tg_token}/sendMessage"
+          for i in range(0, len(full_msg), 3800):
+              chunk = full_msg[i:i+3800]
+              tg_payload = json.dumps({"chat_id": tg_chat, "text": chunk}).encode("utf-8")
+              tg_req = urllib.request.Request(tg_url, data=tg_payload, headers={"Content-Type": "application/json"})
+              urllib.request.urlopen(tg_req, timeout=30).read()
+
+          print("Report sent successfully.")
+          EOF
