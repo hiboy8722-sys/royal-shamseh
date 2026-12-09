@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>world export — پنل فرماندهی موبایل و مشتری‌یابی زنده (نسخه APK v5)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap');
+    body { font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif; background: #071311; color: #f1f5f4; }
+    .glass { background: rgba(15, 34, 30, 0.88); border: 1px solid rgba(212, 175, 55, 0.22); }
+    .gold-grad { background: linear-gradient(135deg, #d4af37, #f5d76e); color: #071311; }
+    .tab-active { background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; box-shadow: 0 4px 14px rgba(16,185,129,0.28); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen pb-20">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 glass border-b border-amber-400/20 px-4 py-3">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl gold-grad font-extrabold text-sm">WE</span>
+          <h1 class="text-base sm:text-lg font-extrabold text-amber-300">world export — نسخه APK v5</h1>
+        </div>
+        <p class="text-xs text-emerald-200/80 mt-0.5">رادار دوطرفه مشتری‌یابی، آنالیز فنی، قیمت‌گذاری و اتصال سرور مجازی</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="vpsStatusBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">حالت دیتابیس داخلی</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-4xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
+
+    <!-- KPI Strip -->
+    <section class="grid grid-cols-3 gap-2 sm:gap-3">
+      <div class="glass rounded-2xl p-3 text-center">
+        <div class="text-[11px] text-emerald-200/70">محصولات فعال</div>
+        <div id="kpiProducts" class="text-xl font-extrabold text-amber-300 mt-0.5">2</div>
+      </div>
+      <div class="glass rounded-2xl p-3 text-center">
+        <div class="text-[11px] text-emerald-200/70">سرنخ تاییدشده</div>
+        <div id="kpiLeads" class="text-xl font-extrabold text-emerald-400 mt-0.5">11</div>
+      </div>
+      <div class="glass rounded-2xl p-3 text-center">
+        <div class="text-[11px] text-emerald-200/70">در انتظار تایید مالک</div>
+        <div id="kpiPending" class="text-xl font-extrabold text-rose-300 mt-0.5">0</div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex gap-2 overflow-x-auto no-scrollbar pb-1" aria-label="بخش‌های برنامه">
+      <button type="button" data-tab="sourcing" class="tab-btn tab-active shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition">🎯 مشتری‌یابی و تأمین</button>
+      <button type="button" data-tab="specs" class="tab-btn glass shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-emerald-100 transition">🧪 آنالیز و ماشین‌حساب</button>
+      <button type="button" data-tab="approvals" class="tab-btn glass shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-emerald-100 transition">🛡️ کارتابل تایید مالک</button>
+      <button type="button" data-tab="tools" class="tab-btn glass shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-emerald-100 transition">🌍 نمایشگاه، قرارداد و لجستیک</button>
+      <button type="button" data-tab="vps" class="tab-btn glass shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-emerald-100 transition">🖥️ سرور مجازی و اتصال زنده</button>
+    </nav>
+
+    <!-- TAB 1: SOURCING -->
+    <section id="tab-sourcing" class="tab-panel space-y-4">
+      <!-- Product Selector + Add Product -->
+      <div class="glass rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h2 class="text-sm font-bold text-amber-300">انتخاب محصول فعال</h2>
+          <button type="button" id="openAddProductBtn" class="gold-grad px-3 py-1.5 rounded-xl text-xs font-extrabold shadow hover:opacity-95 transition">➕ افزودن محصول جدید</button>
+        </div>
+        <div id="productPills" class="flex flex-wrap gap-2"></div>
+
+        <!-- Direction Filter -->
+        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10">
+          <span class="text-xs text-emerald-200/80">نمایش دوطرفه:</span>
+          <button type="button" data-dir="all" class="dir-btn px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white">همه (خریدار + تأمین‌کننده)</button>
+          <button type="button" data-dir="buyer" class="dir-btn px-3 py-1 rounded-lg text-xs font-bold bg-white/10 text-emerald-100">خریداران خارجی</button>
+          <button type="button" data-dir="supplier" class="dir-btn px-3 py-1 rounded-lg text-xs font-bold bg-white/10 text-emerald-100">تأمین‌کنندگان</button>
+        </div>
+      </div>
+
+      <!-- Live VPS / AI Search Box -->
+      <div class="glass rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-emerald-300">🔍 جستجوی زنده خریدار، تأمین‌کننده و قیمت روز</h3>
+          <span class="text-[11px] text-emerald-200/70">متصل به VPS / API</span>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="liveSearchInput" type="text" placeholder="مثلاً: خریدار اسانس گل محمدی فرانسه یا قیمت پای مرغ ویتنام..." class="flex-1 rounded-xl bg-black/40 border border-emerald-500/30 px-3 py-2.5 text-xs sm:text-sm text-white placeholder-emerald-200/40 focus:outline-none focus:border-amber-400" />
+          <button type="button" id="runLiveSearchBtn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm font-bold text-white transition shrink-0">جستجوی زنده</button>
+        </div>
+        <div id="liveSearchResult" class="hidden rounded-xl bg-black/40 border border-amber-400/25 p-3 text-xs leading-6 text-emerald-100 whitespace-pre-wrap"></div>
+      </div>
+
+      <!-- Verified Leads List -->
+      <div id="leadsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- TAB 2: SPECS & PRICING -->
+    <section id="tab-specs" class="tab-panel hidden space-y-4">
+      <div class="glass rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h2 id="specsTitle" class="text-sm sm:text-base font-extrabold text-amber-300">آنالیز فنی و استاندارد صادراتی</h2>
+          <span id="specsHsBadge" class="text-xs px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">HS Code</span>
+        </div>
+        <p id="specsPriceNote" class="text-xs text-emerald-100/90 bg-black/30 rounded-xl p-3 border border-white/10"></p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-right border-collapse">
+            <thead>
+              <tr class="border-b border-amber-400/25 text-amber-300">
+                <th class="py-2 px-2">شاخص آزمایشگاهی / استاندارد</th>
+                <th class="py-2 px-2">محدوده مجاز صادراتی</th>
+              </tr>
+            </thead>
+            <tbody id="specsTableBody" class="divide-y divide-white/10"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Incoterms 2020 Calculator -->
+      <div class="glass rounded-2xl p-4 space-y-3">
+        <h3 class="text-sm font-extrabold text-amber-300">🧮 ماشین‌حساب قیمت تمام‌شده (Incoterms 2020)</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+          <label class="space-y-1">
+            <span class="text-emerald-200/80 block">قیمت خرید پایه EXW ($)</span>
+            <input id="calcExw" type="number" min="0" step="any" value="1050" class="calc-input w-full rounded-xl bg-black/40 border border-white/15 px-3 py-2 text-white" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-emerald-200/80 block">بسته‌بندی و حمل داخلی ($)</span>
+            <input id="calcLocal" type="number" min="0" step="any" value="95" class="calc-input w-full rounded-xl bg-black/40 border border-white/15 px-3 py-2 text-white" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-emerald-200/80 block">گمرک، SGS و مجوزها ($)</span>
+            <input id="calcCustoms" type="number" min="0" step="any" value="65" class="calc-input w-full rounded-xl bg-black/40 border border-white/15 px-3 py-2 text-white" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-emerald-200/80 block">کرایه حمل بین‌المللی و بیمه ($)</span>
+            <input id="calcFreight" type="number" min="0" step="any" value="180" class="calc-input w-full rounded-xl bg-black/40 border border-white/15 px-3 py-2 text-white" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-emerald-200/80 block">حاشیه سود هدف (%)</span>
+            <input id="calcMargin" type="number" min="0" max="200" step="any" value="12" class="calc-input w-full rounded-xl bg-black/40 border border-white/15 px-3 py-2 text-white" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-emerald-200/80 block">کمیسیون صرافی/بروکر (%)</span>
+            <input id="calcFx" type="number" min="0" max="50" step="any" value="3" class="calc-input w-full rounded-xl bg-black/40 border border-white/15 px-3 py-2 text-white" />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
+          <div class="rounded-xl bg-black/40 p-3 border border-white/10">
+            <div class="text-[11px] text-emerald-200/70">FOB سربه‌سر</div>
+            <div id="outFob" class="text-sm font-extrabold text-white mt-1">$0</div>
+          </div>
+          <div class="rounded-xl bg-black/40 p-3 border border-white/10">
+            <div class="text-[11px] text-emerald-200/70">CIF سربه‌سر</div>
+            <div id="outCif" class="text-sm font-extrabold text-white mt-1">$0</div>
+          </div>
+          <div class="rounded-xl bg-emerald-950/60 p-3 border border-emerald-400/30">
+            <div class="text-[11px] text-emerald-200">قیمت فروش پیشنهادی CIF</div>
+            <div id="outTarget" class="text-sm font-extrabold text-emerald-300 mt-1">$0</div>
+          </div>
+          <div class="rounded-xl bg-amber-950/50 p-3 border border-amber-400/30">
+            <div class="text-[11px] text-amber-200">سود خالص هر واحد</div>
+            <div id="outProfit" class="text-sm font-extrabold text-amber-300 mt-1">$0</div>
+          </div>
+        </div>
+        <button type="button" id="sendQuoteToGateBtn" class="w-full py-2.5 rounded-xl gold-grad text-xs sm:text-sm font-extrabold transition hover:opacity-95">ارسال این پیش‌فاکتور به کارتابل تایید مالک</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: OWNER APPROVAL GATE -->
+    <section id="tab-approvals" class="tab-panel hidden space-y-3">
+      <div class="glass rounded-2xl p-4">
+        <h2 class="text-sm font-extrabold text-amber-300">🛡️ گیت کنترل و تایید نهایی مالک (Human-in-the-Loop)</h2>
+        <p class="text-xs text-emerald-200/80 mt-1">هیچ ایمیل، پیشنهاد قیمت (SCO/PI) یا تماس رسمی بدون تایید صریح شما ارسال نمی‌شود.</p>
+      </div>
+      <div id="approvalsList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 5: EXPOS, CONTRACTS & LOGISTICS -->
+    <section id="tab-tools" class="tab-panel hidden space-y-4">
+      <!-- Trade Shows Calendar 2027 -->
+      <div class="glass rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h2 class="text-sm font-extrabold text-amber-300">📅 تقویم نمایشگاه‌های بین‌المللی ۲۰۲۷ (مرتبط با محصولات شما)</h2>
+          <span class="text-[11px] text-emerald-200/70">تاریخ‌های رسمی ۲۰۲۷</span>
+        </div>
+        <div id="exposList" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Legal Contracts & SCO Generator -->
+      <div class="glass rounded-2xl p-4 space-y-3">
+        <h3 class="text-sm font-extrabold text-amber-300">📜 تولید فوری قرارداد و سند تجاری (NCNDA / IMFPA / SCO)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <label class="space-y-1">
+            <span class="text-emerald-200 block">نوع سند:</span>
+            <select id="docTypeSelect" class="w-full rounded-xl bg-black/50 border border-white/15 px-3 py-2 text-white">
+              <option value="ncnda">قرارداد بروکری ICC — NCNDA &amp; IMFPA</option>
+              <option value="sco">پیشنهاد فروش بین‌المللی (Soft Corporate Offer - SCO)</option>
+              <option value="rfq_fa">نامه فارسی استعلام قیمت درب کارخانه (EXW/FOB)</option>
+            </select>
+          </label>
+          <label class="space-y-1">
+            <span class="text-emerald-200 block">نام شرکت مقابل (خریدار / کارخانه):</span>
+            <input id="docCounterparty" type="text" placeholder="مثلاً: Robertet Group یا باریج اسانس" class="w-full rounded-xl bg-black/50 border border-white/15 px-3 py-2 text-white" />
+          </label>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="generateDocBtn" class="gold-grad px-4 py-2 rounded-xl text-xs font-extrabold">تولید سند</button>
+          <button type="button" id="copyDocBtn" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white">کپی متن سند</button>
+          <button type="button" id="sendDocGateBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">ارسال به کارتابل تایید مالک</button>
+        </div>
+        <textarea id="docOutputArea" rows="7" readonly class="w-full rounded-xl bg-black/50 border border-emerald-500/25 p-3 text-xs leading-6 text-emerald-100" placeholder="روی «تولید سند» بزنید تا پیش‌نویس آماده بر اساس محصول انتخاب‌شده ساخته شود..."></textarea>
+      </div>
+
+      <!-- 3-Quote Freight & Cold-Chain Comparison -->
+      <div class="glass rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="text-sm font-extrabold text-amber-300">🚢 مقایسه ۳ باربری (قانون ۳ استعلام و زنجیره سرد)</h3>
+          <span id="bestFreightBadge" class="text-[11px] px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">بهترین گزینه محاسبه می‌شود</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <div class="rounded-xl bg-black/40 p-3 border border-white/10 space-y-2">
+            <div class="font-bold text-amber-200">باربری ۱ (استعلام اول)</div>
+            <input id="frName1" type="text" value="باربری الف — خط کانتینر یخچالی" class="fr-inp w-full rounded-lg bg-black/50 border border-white/15 px-2.5 py-1.5 text-white" />
+            <input id="frCost1" type="number" min="0" value="3200" placeholder="کرایه کل ($)" class="fr-inp w-full rounded-lg bg-black/50 border border-white/15 px-2.5 py-1.5 text-white" />
+            <input id="frFree1" type="number" min="0" value="14" placeholder="روز Free Time" class="fr-inp w-full rounded-lg bg-black/50 border border-white/15 px-2.5 py-1.5 text-white" />
+          </div>
+          <div class="rounded-xl bg-black/40 p-3 border border-white/10 space-y-2">
+            <div class="font-bold text-amber-200">باربری ۲ (استعلام دوم)</div>
+            <input id="frName2" type="text" value="باربری ب — حمل هوایی / اکسپرس" class="fr-inp w-full rounded-lg bg-black/50 border border-white/15 px-2.5 py-1.5 text-white" />
+            <input id="frCost2" type="number" min="0" value="2850" placeholder="کرایه کل ($)" class="fr-inp w-full rounded-lg bg-black/50 border border-white/15 px-2.5 py-1.5 text-white" />
+            <input id="frFree2" type="number" min="0" value="10" placeholder="روز Free Time" class="fr-inp w-full rounded-lg bg-black/50 border border-white/15 px-2.5 py-1.5 text-white" />
+          </div>
+          <div class="rounded-xl bg-black/40 p-3 border border-white/10 space-y-2">
+            <div class="font-bold text-amber-200">باربری ۳ (استعلام سوم)</div>
+            <input id="frName3" type="text" value="باربری ج — ترکیبی بندرعباس" class="fr-inp w-full rounded-lg bg-black/50 border border-white/15 px-2.5 py-1.5 text-white" />
+            <input id="frCost3" type="number" min="0" value="3050" placeholder="کرایه کل ($)" class="fr-inp w-full rounded-lg bg-black/50 border border-white/15 px-2.5 py-1.5 text-white" />
+            <input id="frFree3" type="number" min="0" value="14" placeholder="روز Free Time" class="fr-inp w-full rounded-lg bg-black/50 border border-white/15 px-2.5 py-1.5 text-white" />
+          </div>
+        </div>
+        <button type="button" id="sendBestFreightBtn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition">ارسال باربری برگزیده به کارتابل تایید مالک</button>
+      </div>
+    </section>
+
+    <!-- TAB 4: VPS & LIVE API SETTINGS -->
+    <section id="tab-vps" class="tab-panel hidden space-y-4">
+      <div class="glass rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-extrabold text-amber-300">⚙️ اتصال اپلیکیشن APK به سرور مجازی (VPS) یا API</h2>
+        <p class="text-xs text-emerald-200/80 leading-6">بعد از خرید سرور مجازی و نصب n8n یا سرویس جستجو، آدرس HTTPS وب‌هوک سرورتان را اینجا بزنید تا دکمه «جستجوی زنده» داخل APK مستقیم از سرور شما جواب بگیرد.</p>
+        <div class="space-y-2.5 text-xs">
+          <label class="block space-y-1">
+            <span class="text-emerald-200">آدرس وب‌هوک سرور مجازی / n8n (HTTPS):</span>
+            <input id="cfgVpsUrl" type="url" dir="ltr" placeholder="https://n8n.yourdomain.com/webhook/world-export-search" class="w-full rounded-xl bg-black/40 border border-white/15 px-3 py-2 text-white text-left" />
+          </label>
+          <label class="block space-y-1">
+            <span class="text-emerald-200">کلید Gemini API (اختیاری برای تحلیل مستقیم داخل اپ):</span>
+            <input id="cfgGeminiKey" type="password" dir="ltr" placeholder="AIzaSy..." class="w-full rounded-xl bg-black/40 border border-white/15 px-3 py-2 text-white text-left" />
+          </label>
+          <button type="button" id="saveSettingsBtn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition">ذخیره تنظیمات اتصال</button>
+        </div>
+      </div>
+
+      <!-- Grounded VPS Guide -->
+      <div class="glass rounded-2xl p-4 space-y-3">
+        <h3 class="text-sm font-extrabold text-amber-300">🖥️ مقایسه سرورهای مجازی مناسب برای خرید (آپدیت ۲۰۲۶)</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-right border-collapse">
+            <thead>
+              <tr class="border-b border-amber-400/25 text-amber-300">
+                <th class="py-2 px-2">سرویس‌دهنده</th>
+                <th class="py-2 px-2">منابع پیشنهادی</th>
+                <th class="py-2 px-2">هزینه تقریبی</th>
+                <th class="py-2 px-2">نحوه پرداخت از ایران</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-white/10 text-emerald-100">
+              <tr>
+                <td class="py-2 px-2 font-bold">چابکان (Hetzner / OVH)</td>
+                <td class="py-2 px-2">شروع از ۱ تا ۲ هسته / ۲ تا ۴ گیگ رم</td>
+                <td class="py-2 px-2">پایه ~۳.۷ تا ۴.۲ میلیون تومان/ماه</td>
+                <td class="py-2 px-2">مستقیم با کارت شتاب (ریالی)</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-2 font-bold">Contabo Cloud VPS 4</td>
+                <td class="py-2 px-2">4 vCPU / 8 GB RAM</td>
+                <td class="py-2 px-2">~$6.03 / ماه</td>
+                <td class="py-2 px-2">از طریق واسطه پرداخت ارزی / کریپتو</td>
+              </tr>
+              <tr>
+                <td class="py-2 px-2 font-bold">Hetzner Cloud CPX22</td>
+                <td class="py-2 px-2">2 vCPU / 4 GB RAM / 80 GB SSD</td>
+                <td class="py-2 px-2">€19.99 / ماه</td>
+                <td class="py-2 px-2">واسطه ریالی (ایرانیکارت / سرور.آی‌آر)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Add Product Modal -->
+  <div id="addProductModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl max-w-md w-full p-5 space-y-3 border border-amber-400/40">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-amber-300">➕ افزودن محصول صادراتی / بروکری جدید</h3>
+        <button type="button" id="closeModalBtn" class="text-emerald-200 hover:text-white text-lg px-2">✕</button>
+      </div>
+      <div class="space-y-2.5 text-xs">
+        <label class="block space-y-1">
+          <span class="text-emerald-200">نام محصول (فارسی):</span>
+          <input id="newProdName" type="text" placeholder="مثلاً: اوره ۴۶٪ گرانول یا پسته اکبری" class="w-full rounded-xl bg-black/50 border border-white/15 px-3 py-2 text-white" />
+        </label>
+        <label class="block space-y-1">
+          <span class="text-emerald-200">کد تعرفه HS Code:</span>
+          <input id="newProdHs" type="text" dir="ltr" placeholder="3102.10" class="w-full rounded-xl bg-black/50 border border-white/15 px-3 py-2 text-white text-left" />
+        </label>
+        <label class="block space-y-1">
+          <span class="text-emerald-200">واحد و قیمت مرجع بازار ($):</span>
+          <input id="newProdPrice" type="text" placeholder="مثلاً: 320 USD/MT FOB" class="w-full rounded-xl bg-black/50 border border-white/15 px-3 py-2 text-white" />
+        </label>
+        <label class="block space-y-1">
+          <span class="text-emerald-200">استاندارد / آنالیز کلیدی:</span>
+          <input id="newProdSpec" type="text" placeholder="مثلاً: Nitrogen 46% min, Moisture 0.5% max" class="w-full rounded-xl bg-black/50 border border-white/15 px-3 py-2 text-white" />
+        </label>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button type="button" id="confirmAddProductBtn" class="flex-1 py-2.5 rounded-xl gold-grad text-xs font-extrabold">ثبت در سیستم</button>
+        <button type="button" id="cancelModalBtn" class="px-4 py-2.5 rounded-xl bg-white/10 text-xs font-bold text-white">انصراف</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toastBox" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-bold shadow-xl border border-emerald-400/40"></div>
+
+  <script>
+    const DEFAULT_PRODUCTS = [
+      {
+        id: 'rose-otto',
+        name: 'اسانس خالص گل محمدی (Rose Otto)',
+        hs: 'HS 3301.29 | ISO 9842',
+        priceNote: 'قیمت مرجع عمده جهانی (دسامبر ۲۰۲۶): حدود ۸٬۰۰۰ دلار به ازای هر کیلوگرم برای اسانس خالص تقطیر بخار (راندمان: ۱ کیلوگرم اسانس از ۳٬۵۰۰ تا ۴٬۰۰۰ کیلوگرم گلبرگ تازه؛ اسانس ارگانیک ۳۰ تا ۵۰٪ گران‌تر است).',
+        defaultExw: 6200,
+        defaultFreight: 250,
+        specs: [
+          ['سیترونلول (Citronellol)', '25.0% – 40.0% (شاخص اصلی اصالت ISO 9842)'],
+          ['ژرانیول (Geraniol)', '15.0% – 25.0%'],
+          ['نرول (Nerol)', '5.0% – 12.0%'],
+          ['لینالول (Linalool)', '0.5% – 3.0%'],
+          ['نونادکان (Nonadecane C19)', '8.0% – 15.0% (تایید تقطیر بخار خالص)'],
+          ['چگالی نسبی (30°C)', '0.848 – 0.861'],
+          ['ضریب شکست (30°C)', '1.452 – 1.467'],
+          ['چرخش نوری (20°C)', '-1° تا -4°'],
+          ['مدارک الزامی صادرات', 'GC-MS اختصاصی همان بچ + COA + IFRA + GMP (ISO 22716)']
+        ],
+        leads: [
+          { id: 'r-b1', type: 'buyer', name: 'Robertet Group', country: 'فرانسه (گراس)', details: 'خرید مستقیم اسانس‌های طبیعی و اسانس گل محمدی برای عطرسازی لوکس', url: 'https://www.robertet.com/en/raw-materials/raw-materials-map/', kyc: 'معتبر (تاسیس ۱۸۵۰)' },
+          { id: 'r-b2', type: 'buyer', name: 'Biolandes', country: 'فرانسه / بین‌المللی', details: 'خریدار و فرآوری‌کننده عمده عصاره‌ها و اسانس‌های گل رز برای صنعت عطر و آرایشی', url: 'https://beauty-africa.com/directory/business/306ce83d2c/biolandes', kyc: 'معتبر B2B' },
+          { id: 'r-b3', type: 'buyer', name: 'Galbanum Oil Fragrance', country: 'ترکیه / بین‌المللی', details: 'تجارت B2B اسانس خالص گل محمدی (نیازمند COA و برگه GC-MS بچ)', url: 'https://www.galbanum.co/journal/bulk-turkish-rose-otto-cost-per-perfume-bottle/', kyc: 'فعال (۲۰۲۶)' },
+          { id: 'r-s1', type: 'supplier', name: 'داروسازی باریج اسانس (Barij Essence)', country: 'ایران — مشهد اردهال کاشان', details: 'تولیدکننده و صادرکننده اسانس و عصاره گل محمدی با استاندارد دارویی', url: 'https://iranco.com/en/producers/gol-khoshk-kashan', kyc: 'کارخانه دست‌اول' },
+          { id: 'r-s2', type: 'supplier', name: 'قطران‌گل ایران (Ghatrangol)', country: 'ایران — کامو کاشان', details: 'فرآوری صنعتی و صادرات محصولات گل محمدی کاشان', url: 'https://iranco.com/en/producers/gol-khoshk-kashan', kyc: 'تأمین‌کننده کاشان' },
+          { id: 'r-s3', type: 'supplier', name: 'گلاب رایحه (Golab Rayehe)', country: 'ایران — برزک کاشان', details: 'تولید و صادرات فرآورده‌های گل محمدی', url: 'https://iranco.com/en/producers/gol-khoshk-kashan', kyc: 'تأمین‌کننده کاشان' }
+        ]
+      },
+      {
+        id: 'chicken-paws',
+        name: 'پای مرغ منجمد گرید A (Chicken Paws)',
+        hs: 'HS 0207.14 | IQF -18°C',
+        priceNote: 'بازه قیمتی بازار B2B (۲۰۲۶): قیمت هدف خریداران ویتنام بندر های‌فونگ ۱٬۱۰۰ دلار/تن (سایز ۴۲ گرم به بالا) و ۱٬۸۰۰ دلار/تن (بی‌استخوان)؛ مرجع CFR آسیا ۱٬۵۰۰ دلار/تن و بار گرید ممتاز عمده تا ۲٬۷۵۰ دلار/تن.',
+        defaultExw: 980,
+        defaultFreight: 240,
+        specs: [
+          ['درجه کیفیت', 'Grade A فرآوری‌شده (پوست زرد و ناخن گرفته، بدون شکستگی و سوختگی آمونیاک)'],
+          ['وزن هر قطعه', '20–30 گرم (استاندارد) یا 42 گرم به بالا (پرمتقاضی‌تر در ویتنام/چین)'],
+          ['دمای انجماد و حمل', 'انجماد سریع IQF در دمای -18°C با کانتینر یخچالی 40ft HC Reefer + دیتالاگر'],
+          ['مجوز صادرات به چین', 'کد ثبت فعال GACC کارخانه/کشتارگاه الزامی است'],
+          ['مجوزهای بهداشتی', 'گواهی دامپزشکی (Veterinary) + گواهی حلال + کد IR کشتارگاه'],
+          ['بسته‌بندی صادراتی', 'کارتن ۱۵ یا ۲۰ کیلویی لمینت‌شده با کیسه پلی‌اتیلن آبی داخلی']
+        ],
+        leads: [
+          { id: 'c-b1', type: 'buyer', name: 'Angliss Hong Kong Food Service Ltd.', country: 'هنگ‌کنگ (Kwai Chung)', details: 'واردکننده و توزیع‌کننده بزرگ گوشت و مرغ منجمد در هنگ‌کنگ (تاسیس ۱۹۴۶)', url: 'https://hk.kompass.com/c/angliss-hong-kong-food-service-ltd/hk011018/', kyc: 'معتبر (تراز اول)' },
+          { id: 'c-b2', type: 'buyer', name: 'Hai Phong Import Export & Trading JSC', country: 'ویتنام', details: 'خریدار پای مرغ منجمد گرید A فرآوری‌شده (سفارش در مقیاس کانتینری)', url: 'https://www.tradewheel.com/buyers/frozen-chicken-feet/vietnam/', kyc: 'خریدار B2B ثبت‌شده' },
+          { id: 'c-b3', type: 'buyer', name: 'Dong Nam Kim Trading & Investment', country: 'ویتنام', details: 'تقاضای واردات ۱۰۰ تا ۱۵۰ تن پای مرغ منجمد در ماه', url: 'https://www.tradewheel.com/buyers/frozen-chicken-feet/vietnam/', kyc: 'خریدار B2B ثبت‌شده' },
+          { id: 'c-b4', type: 'buyer', name: 'واردکنندگان GACC چین (بندر دالیان / CIF China)', country: 'چین', details: 'سفارش‌های ۱۰ تا ۱۳۰ کانتینر ماهانه — شرط قطعی: کد ثبت GACC و ارسال عکس بار', url: 'https://www.go4worldbusiness.com/find?searchText=chicken-feet&BuyersOrSuppliers=buyers', kyc: 'نیازمند کد GACC' },
+          { id: 'c-s1', type: 'supplier', name: 'کشتارگاه‌های دارای کد IR و مجوز صادراتی ایران', country: 'ایران (ملی)', details: 'تأمین مستقیم درب کشتارگاه با گواهی دامپزشکی و حلال؛ برای صادرات مستقیم به چین بررسی کد GACC فعال الزامی است.', url: 'https://www.wto.org/', kyc: 'نیازمند استعلام روزانه' }
+        ]
+      }
+    ];
+
+    const state = {
+      products: DEFAULT_PRODUCTS,
+      selectedProductId: 'rose-otto',
+      direction: 'all',
+      approvals: [],
+      settings: { vpsUrl: '', geminiKey: '' }
+    };
+
+    function loadSavedState() {
+      try {
+        const savedProds = localStorage.getItem('we_v5_products');
+        if (savedProds) {
+          const parsed = JSON.parse(savedProds);
+          if (Array.isArray(parsed) && parsed.length > 0) state.products = parsed;
+        }
+        const savedApprovals = localStorage.getItem('we_v5_approvals');
+        if (savedApprovals) state.approvals = JSON.parse(savedApprovals) || [];
+        const savedCfg = localStorage.getItem('we_v5_settings');
+        if (savedCfg) state.settings = Object.assign({ vpsUrl: '', geminiKey: '' }, JSON.parse(savedCfg));
+      } catch (e) {
+        // Storage unavailable in restricted context
+      }
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem('we_v5_products', JSON.stringify(state.products));
+        localStorage.setItem('we_v5_approvals', JSON.stringify(state.approvals));
+        localStorage.setItem('we_v5_settings', JSON.stringify(state.settings));
+      } catch (e) {
+        // Ignore storage write errors
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('hidden'), 3000);
+    }
+
+    function getCurrentProduct() {
+      return state.products.find(p => p.id === state.selectedProductId) || state.products[0];
+    }
+
+    function renderKPIs() {
+      document.getElementById('kpiProducts').textContent = String(state.products.length);
+      const totalLeads = state.products.reduce((acc, p) => acc + (p.leads ? p.leads.length : 0), 0);
+      document.getElementById('kpiLeads').textContent = String(totalLeads);
+      const pending = state.approvals.filter(a => a.status === 'pending').length;
+      document.getElementById('kpiPending').textContent = String(pending);
+
+      const badge = document.getElementById('vpsStatusBadge');
+      if (state.settings.vpsUrl) {
+        badge.textContent = 'متصل به سرور مجازی (VPS)';
+        badge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-400/40';
+      } else if (state.settings.geminiKey) {
+        badge.textContent = 'متصل به Gemini API';
+        badge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-sky-500/25 text-sky-200 border border-sky-400/40';
+      } else {
+        badge.textContent = 'حالت دیتابیس داخلی';
+        badge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30';
+      }
+    }
+
+    function renderProductPills() {
+      const wrap = document.getElementById('productPills');
+      wrap.innerHTML = '';
+      state.products.forEach(p => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = p.name;
+        const active = p.id === state.selectedProductId;
+        btn.className = active
+          ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold gold-grad shadow'
+          : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-white/10 text-emerald-100 hover:bg-white/15';
+        btn.addEventListener('click', () => {
+          state.selectedProductId = p.id;
+          const prod = getCurrentProduct();
+          if (prod.defaultExw) document.getElementById('calcExw').value = prod.defaultExw;
+          if (prod.defaultFreight) document.getElementById('calcFreight').value = prod.defaultFreight;
+          renderAll();
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    function renderLeads() {
+      const prod = getCurrentProduct();
+      const container = document.getElementById('leadsContainer');
+      container.innerHTML = '';
+      const filtered = (prod.leads || []).filter(item => state.direction === 'all' || item.type === state.direction);
+
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'glass rounded-2xl p-4 text-xs text-emerald-200/80 col-span-full text-center';
+        empty.textContent = 'هنوز سرنخی در این فیلتر ثبت نشده است. از کادر «جستجوی زنده» بالا برای استخراج خریدار/تأمین‌کننده استفاده کنید.';
+        container.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'glass rounded-2xl p-4 flex flex-col justify-between gap-3';
+        const isBuyer = item.type === 'buyer';
+        const badgeClass = isBuyer
+          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30'
+          : 'bg-amber-500/20 text-amber-200 border-amber-400/30';
+        const badgeText = isBuyer ? 'خریدار / تقاضا' : 'تأمین‌کننده / کارخانه';
+
+        card.innerHTML = `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] px-2 py-0.5 rounded-lg border ${badgeClass} font-bold">${badgeText}</span>
+              <span class="text-[11px] text-emerald-200/70">${item.kyc || ''}</span>
+            </div>
+            <h4 class="text-sm font-extrabold text-white">${item.name}</h4>
+            <div class="text-[11px] text-amber-300/90">📍 ${item.country}</div>
+            <p class="text-xs text-emerald-100/85 leading-5">${item.details}</p>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+            <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="text-xs text-sky-300 hover:underline font-bold">مشاهده صفحه رسمی ↗</a>
+            <button type="button" class="send-gate-btn px-2.5 py-1.5 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-[11px] font-bold text-white">ارسال به کارتابل تایید</button>
+          </div>
+        `;
+        card.querySelector('.send-gate-btn').addEventListener('click', () => {
+          state.approvals.unshift({
+            id: 'ap-' + Date.now(),
+            title: `${isBuyer ? 'ارسال پیشنهاد (SCO) به خریدار' : 'استعلام قیمت درب کارخانه'}: ${item.name}`,
+            product: prod.name,
+            detail: `${item.country} — ${item.details}`,
+            status: 'pending'
+          });
+          persistState();
+          renderKPIs();
+          renderApprovals();
+          showToast('به کارتابل تایید مالک اضافه شد.');
+        });
+        container.appendChild(card);
+      });
+    }
+
+    function renderSpecs() {
+      const prod = getCurrentProduct();
+      document.getElementById('specsTitle').textContent = `آنالیز فنی: ${prod.name}`;
+      document.getElementById('specsHsBadge').textContent = prod.hs || 'HS Code';
+      document.getElementById('specsPriceNote').textContent = prod.priceNote || 'قیمت مرجع ثبت نشده است.';
+      const tbody = document.getElementById('specsTableBody');
+      tbody.innerHTML = '';
+      (prod.specs || []).forEach(([k, v]) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td class="py-2 px-2 font-bold text-emerald-200">${k}</td><td class="py-2 px-2 text-white">${v}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateCalculator() {
+      const exw = Math.max(0, parseFloat(document.getElementById('calcExw').value) || 0);
+      const local = Math.max(0, parseFloat(document.getElementById('calcLocal').value) || 0);
+      const customs = Math.max(0, parseFloat(document.getElementById('calcCustoms').value) || 0);
+      const freight = Math.max(0, parseFloat(document.getElementById('calcFreight').value) || 0);
+      const margin = Math.max(0, parseFloat(document.getElementById('calcMargin').value) || 0);
+      const fx = Math.max(0, parseFloat(document.getElementById('calcFx').value) || 0);
+
+      const fob = exw + local + customs;
+      const cifBase = fob + freight;
+      const cifBreakEven = cifBase * (1 + fx / 100);
+      const targetPrice = cifBreakEven * (1 + margin / 100);
+      const profit = targetPrice - cifBreakEven;
+
+      document.getElementById('outFob').textContent = '$' + fob.toFixed(2);
+      document.getElementById('outCif').textContent = '$' + cifBreakEven.toFixed(2);
+      document.getElementById('outTarget').textContent = '$' + targetPrice.toFixed(2);
+      document.getElementById('outProfit').textContent = '$' + profit.toFixed(2);
+    }
+
+    function renderApprovals() {
+      const list = document.getElementById('approvalsList');
+      list.innerHTML = '';
+      if (state.approvals.length === 0) {
+        list.innerHTML = '<div class="glass rounded-2xl p-5 text-center text-xs text-emerald-200/70">فعلاً درخواستی در کارتابل نیست. از تب مشتری‌یابی یا ماشین‌حساب، موارد را برای تایید بفرستید.</div>';
+        return;
+      }
+      state.approvals.forEach(ap => {
+        const card = document.createElement('div');
+        card.className = 'glass rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        const statusMap = {
+          pending: ['در انتظار تایید مالک', 'bg-amber-500/20 text-amber-200'],
+          approved: ['تایید شده توسط مالک ✅', 'bg-emerald-500/20 text-emerald-300'],
+          rejected: ['رد شده ❌', 'bg-rose-500/20 text-rose-300']
+        };
+        const [stLabel, stClass] = statusMap[ap.status] || statusMap.pending;
+        card.innerHTML = `
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[11px] px-2 py-0.5 rounded-lg font-bold ${stClass}">${stLabel}</span>
+              <span class="text-[11px] text-emerald-200/70">${ap.product}</span>
+            </div>
+            <div class="text-xs sm:text-sm font-bold text-white">${ap.title}</div>
+            <div class="text-xs text-emerald-100/80">${ap.detail}</div>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button type="button" class="ap-ok px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">تایید</button>
+            <button type="button" class="ap-no px-3 py-1.5 rounded-lg bg-rose-700/80 hover:bg-rose-600 text-xs font-bold text-white">رد</button>
+          </div>
+        `;
+        card.querySelector('.ap-ok').addEventListener('click', () => {
+          ap.status = 'approved';
+          persistState();
+          renderKPIs();
+          renderApprovals();
+          showToast('درخواست با مجوز مالک تایید شد.');
+        });
+        card.querySelector('.ap-no').addEventListener('click', () => {
+          ap.status = 'rejected';
+          persistState();
+          renderKPIs();
+          renderApprovals();
+          showToast('درخواست رد شد.');
+        });
+        list.appendChild(card);
+      });
+    }
+
+    async function runLiveSearch() {
+      const q = document.getElementById('liveSearchInput').value.trim();
+      const prod = getCurrentProduct();
+      const queryText = q || `خریدار واقعی، تأمین‌کننده و قیمت روز ${prod.name}`;
+      const resBox = document.getElementById('liveSearchResult');
+      resBox.classList.remove('hidden');
+      resBox.textContent = 'در حال بررسی اتصال زنده...';
+
+      if (state.settings.vpsUrl && state.settings.vpsUrl.startsWith('https://')) {
+        try {
+          const resp = await fetch(state.settings.vpsUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ product: prod.name, hs: prod.hs, query: queryText })
+          });
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const text = await resp.text();
+          resBox.textContent = 'پاسخ زنده از سرور مجازی شما:\n\n' + text;
+          return;
+        } catch (err) {
+          resBox.textContent = 'خطا در اتصال به سرور مجازی (' + err.message + '). مطمئن شوید آدرس HTTPS و CORS روی n8n فعال است.';
+          return;
+        }
+      }
+
+      if (state.settings.geminiKey) {
+        try {
+          const apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent';
+          const resp = await fetch(apiUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': state.settings.geminiKey
+            },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `برای محصول "${prod.name}" (${prod.hs}) در مورد "${queryText}" یک چک‌لیست کوتاه فارسی شامل معیارهای انتخاب خریدار، اسناد لازم و نکات قیمت‌گذاری FOB/CIF بده. هیچ نام شرکت یا عدد ساختگی ننویس.` }] }]
+            })
+          });
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const data = await resp.json();
+          const out = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts)
+            ? data.candidates[0].content.parts.map(p => p.text || '').join('')
+            : 'پاسخی دریافت نشد.';
+          resBox.textContent = out;
+          return;
+        } catch (err) {
+          resBox.textContent = 'اتصال مستقیم Gemini API خطا داد (' + err.message + '). برای جستجوی زنده کامل، آدرس سرور مجازی (VPS) را در تب «سرور مجازی» وارد کنید.';
+          return;
+        }
+      }
+
+      const matches = (prod.leads || []).filter(l =>
+        (l.name + ' ' + l.country + ' ' + l.details).toLowerCase().includes(q.toLowerCase())
+      );
+      resBox.textContent =
+        `حالت آفلاین/دیتابیس داخلی (${matches.length} مورد مرتبط در پرونده «${prod.name}» پیدا شد).\n` +
+        'برای فعال شدن جستجوی زنده اینترنتی داخل APK، آدرس HTTPS وب‌هوک سرور مجازی (n8n) یا کلید API را در تب «سرور مجازی و اتصال زنده» ذخیره کنید.';
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderProductPills();
+      renderLeads();
+      renderSpecs();
+      updateCalculator();
+      renderApprovals();
+    }
+
+    // Init & Event Listeners
+    loadSavedState();
+    document.getElementById('cfgVpsUrl').value = state.settings.vpsUrl || '';
+    document.getElementById('cfgGeminiKey').value = state.settings.geminiKey || '';
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.remove('tab-active');
+          b.classList.add('glass', 'text-emerald-100');
+        });
+        btn.classList.add('tab-active');
+        btn.classList.remove('glass', 'text-emerald-100');
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById('tab-' + target).classList.remove('hidden');
+      });
+    });
+
+    document.querySelectorAll('.dir-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.direction = btn.getAttribute('data-dir');
+        document.querySelectorAll('.dir-btn').forEach(b => {
+          b.className = 'dir-btn px-3 py-1 rounded-lg text-xs font-bold bg-white/10 text-emerald-100';
+        });
+        btn.className = 'dir-btn px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white';
+        renderLeads();
+      });
+    });
+
+    document.querySelectorAll('.calc-input').forEach(inp => {
+      inp.addEventListener('input', updateCalculator);
+    });
+
+    document.getElementById('sendQuoteToGateBtn').addEventListener('click', () => {
+      const prod = getCurrentProduct();
+      const target = document.getElementById('outTarget').textContent;
+      const fob = document.getElementById('outFob').textContent;
+      state.approvals.unshift({
+        id: 'pi-' + Date.now(),
+        title: `تایید پیش‌فاکتور (PI) — ${prod.name}`,
+        product: prod.name,
+        detail: `FOB سربه‌سر: ${fob} | قیمت فروش پیشنهادی CIF: ${target}`,
+        status: 'pending'
+      });
+      persistState();
+      renderKPIs();
+      renderApprovals();
+      showToast('پیش‌فاکتور به کارتابل تایید مالک ارسال شد.');
+    });
+
+    document.getElementById('runLiveSearchBtn').addEventListener('click', runLiveSearch);
+
+    document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+      state.settings.vpsUrl = document.getElementById('cfgVpsUrl').value.trim();
+      state.settings.geminiKey = document.getElementById('cfgGeminiKey').value.trim();
+      persistState();
+      renderKPIs();
+      showToast('تنظیمات اتصال ذخیره شد.');
+    });
+
+    const modal = document.getElementById('addProductModal');
+    document.getElementById('openAddProductBtn').addEventListener('click', () => modal.classList.remove('hidden'));
+    document.getElementById('closeModalBtn').addEventListener('click', () => modal.classList.add('hidden'));
+    document.getElementById('cancelModalBtn').addEventListener('click', () => modal.classList.add('hidden'));
+
+    document.getElementById('confirmAddProductBtn').addEventListener('click', () => {
+      const name = document.getElementById('newProdName').value.trim();
+      if (!name) {
+        showToast('لطفاً نام محصول را وارد کنید.');
+        return;
+      }
+      const hs = document.getElementById('newProdHs').value.trim() || 'HS Custom';
+      const price = document.getElementById('newProdPrice').value.trim() || 'نیازمند استعلام زنده بازار';
+      const spec = document.getElementById('newProdSpec').value.trim() || 'مشخصات استاندارد صادراتی';
+      const newId = 'prod-' + Date.now();
+      state.products.push({
+        id: newId,
+        name,
+        hs,
+        priceNote: `قیمت مرجع ثبت‌شده: ${price}`,
+        defaultExw: 500,
+        defaultFreight: 120,
+        specs: [['استاندارد / آنالیز کلیدی', spec]],
+        leads: []
+      });
+      state.selectedProductId = newId;
+      persistState();
+      document.getElementById('newProdName').value = '';
+      document.getElementById('newProdHs').value = '';
+      document.getElementById('newProdPrice').value = '';
+      document.getElementById('newProdSpec').value = '';
+      modal.classList.add('hidden');
+      renderAll();
+      showToast('محصول جدید به اپ اضافه شد.');
+    });
+
+    
+    const EXPOS_2027 = [
+      {
+        name: 'Gulfood 2027',
+        date: '15–19 March 2027 (۲۴ تا ۲۸ اسفند ۱۴۰۵)',
+        place: 'دبی (DWTC & Expo City)',
+        focus: 'پای مرغ منجمد، مرغ، خشکبار و صنایع غذایی (8,500+ غرفه‌دار)',
+        url: 'https://www.gulfood.com/'
+      },
+      {
+        name: 'Beautyworld Middle East 2027',
+        date: '19–21 October 2027 (۲۷ تا ۲۹ مهر ۱۴۰۶)',
+        place: 'دبی (Dubai Exhibition Centre)',
+        focus: 'اسانس خالص گل محمدی (Rose Otto)، عطر و مواد اولیه آرایشی (2,400+ غرفه‌دار)',
+        url: 'https://www.showsbee.com/fairs/96792-Beautyworld-Middle-East-2027.html'
+      },
+      {
+        name: 'Big 5 Global 2027',
+        date: '22–25 November 2027 (۱ تا ۴ آذر ۱۴۰۶)',
+        place: 'دبی (Dubai Exhibition Centre)',
+        focus: 'سیمان، کلینکر، فولاد و مصالح ساختمانی (1,800+ غرفه‌دار)',
+        url: 'https://www.big5global.com/'
+      }
+    ];
+
+    function renderExpos() {
+      const box = document.getElementById('exposList');
+      box.innerHTML = '';
+      EXPOS_2027.forEach(ex => {
+        const card = document.createElement('div');
+        card.className = 'rounded-xl bg-black/40 border border-white/10 p-3 flex flex-col justify-between gap-2.5 text-xs';
+        card.innerHTML = `
+          <div class="space-y-1">
+            <div class="font-extrabold text-amber-300 text-sm">${ex.name}</div>
+            <div class="text-emerald-200">🗓️ ${ex.date}</div>
+            <div class="text-emerald-100/80">📍 ${ex.place}</div>
+            <p class="text-white/85 leading-5 pt-1">${ex.focus}</p>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+            <a href="${ex.url}" target="_blank" rel="noopener noreferrer" class="text-sky-300 hover:underline font-bold">سایت نمایشگاه ↗</a>
+            <button type="button" class="expo-gate-btn px-2.5 py-1 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-[11px] font-bold text-white">ثبت برنامه ملاقات</button>
+          </div>
+        `;
+        card.querySelector('.expo-gate-btn').addEventListener('click', () => {
+          state.approvals.unshift({
+            id: 'ex-' + Date.now(),
+            title: `برنامه‌ریزی ملاقات B2B در نمایشگاه ${ex.name}`,
+            product: getCurrentProduct().name,
+            detail: `${ex.date} | ${ex.place}`,
+            status: 'pending'
+          });
+          persistState();
+          renderKPIs();
+          renderApprovals();
+          showToast('درخواست برنامه‌ریزی نمایشگاه به کارتابل مالک ارسال شد.');
+        });
+        box.appendChild(card);
+      });
+    }
+
+    function generateTradeDoc() {
+      const prod = getCurrentProduct();
+      const docType = document.getElementById('docTypeSelect').value;
+      const party = document.getElementById('docCounterparty').value.trim() || '[Counterparty Name]';
+      let text = '';
+      if (docType === 'ncnda') {
+        text = `ICC STANDARD NCNDA & IMFPA DRAFT (Subject to Owner Approval)
+` +
+          `Company: world export
+Counterparty: ${party}
+Commodity: ${prod.name} (${prod.hs})
+` +
+          `Scope: Non-Circumvention, Non-Disclosure & Irrevocable Master Fee Protection Agreement under ICC Rules.
+` +
+          `Validity: 5 Years from signing date. Commission protected per shipment upon LC/TT settlement.
+` +
+          `[Requires Owner Final Review & Signature]`;
+      } else if (docType === 'sco') {
+        text = `SOFT CORPORATE OFFER (SCO) — world export
+` +
+          `To: ${party}
+Product: ${prod.name} (${prod.hs})
+` +
+          `Reference Note: ${prod.priceNote}
+` +
+          `Delivery Terms: FOB / CIF (Incoterms 2020) | Inspection: SGS / Lab COA at loading port.
+` +
+          `Next Step: Please issue official LOI / ICPO to receive formal FCO & Proforma Invoice.
+` +
+          `[Draft — Pending Owner Approval]`;
+      } else {
+        text = `موضوع: استعلام رسمی قیمت صادراتی درب کارخانه (EXW/FOB) — world export
+` +
+          `خطاب به واحد فروش محترم: ${party}
+` +
+          `محصول: ${prod.name} (${prod.hs})
+` +
+          `لطفاً قیمت روز صادراتی، حداقل حجم سفارش (MOQ)، برگه آنالیز رسمی (COA / GC-MS / دامپزشکی) و زمان تحویل را جهت بررسی نهایی اعلام فرمایید.
+` +
+          `[پیش‌نویس — نیازمند تایید مالک پیش از ارسال]`;
+      }
+      document.getElementById('docOutputArea').value = text;
+      showToast('پیش‌نویس سند تولید شد.');
+    }
+
+    function getBestFreight() {
+      const items = [1, 2, 3].map(i => ({
+        name: document.getElementById('frName' + i).value.trim() || ('باربری ' + i),
+        cost: Math.max(0, parseFloat(document.getElementById('frCost' + i).value) || 0),
+        free: Math.max(0, parseFloat(document.getElementById('frFree' + i).value) || 0)
+      })).filter(x => x.cost > 0);
+      if (items.length === 0) return null;
+      items.sort((a, b) => a.cost - b.cost || b.free - a.free);
+      return items[0];
+    }
+
+    function updateFreightBest() {
+      const best = getBestFreight();
+      const badge = document.getElementById('bestFreightBadge');
+      badge.textContent = best
+        ? `بهترین گزینه: ${best.name} ($${best.cost} | ${best.free} روز Free Time)`
+        : 'مبلغ کرایه را وارد کنید';
+    }
+
+    document.getElementById('generateDocBtn').addEventListener('click', generateTradeDoc);
+    document.getElementById('copyDocBtn').addEventListener('click', () => {
+      const area = document.getElementById('docOutputArea');
+      if (!area.value.trim()) {
+        showToast('ابتدا روی «تولید سند» بزنید.');
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(area.value).then(() => showToast('متن سند کپی شد.')).catch(() => {
+          area.select();
+          document.execCommand('copy');
+          showToast('متن سند کپی شد.');
+        });
+      } else {
+        area.select();
+        document.execCommand('copy');
+        showToast('متن سند کپی شد.');
+      }
+    });
+    document.getElementById('sendDocGateBtn').addEventListener('click', () => {
+      const text = document.getElementById('docOutputArea').value.trim();
+      if (!text) {
+        showToast('ابتدا سند را تولید کنید.');
+        return;
+      }
+      const docLabel = document.getElementById('docTypeSelect').selectedOptions[0].textContent;
+      state.approvals.unshift({
+        id: 'doc-' + Date.now(),
+        title: `تایید ارسال سند: ${docLabel}`,
+        product: getCurrentProduct().name,
+        detail: text.slice(0, 140) + '...',
+        status: 'pending'
+      });
+      persistState();
+      renderKPIs();
+      renderApprovals();
+      showToast('سند به کارتابل تایید مالک ارسال شد.');
+    });
+
+    document.querySelectorAll('.fr-inp').forEach(inp => inp.addEventListener('input', updateFreightBest));
+    document.getElementById('sendBestFreightBtn').addEventListener('click', () => {
+      const best = getBestFreight();
+      if (!best) {
+        showToast('حداقل یک مبلغ کرایه معتبر وارد کنید.');
+        return;
+      }
+      state.approvals.unshift({
+        id: 'fr-' + Date.now(),
+        title: `تایید باربری برگزیده: ${best.name}`,
+        product: getCurrentProduct().name,
+        detail: `کرایه کل: $${best.cost} | Free Time: ${best.free} روز`,
+        status: 'pending'
+      });
+      persistState();
+      renderKPIs();
+      renderApprovals();
+      showToast('باربری برگزیده به کارتابل تایید مالک رفت.');
+    });
+
+    renderExpos();
+    updateFreightBest();
+    renderAll();
+  </script>
+</body>
+</html>
