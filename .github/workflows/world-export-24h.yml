@@ -16,7 +16,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           python3 - << 'EOF'
-          import json, os, urllib.request, urllib.error
+          import json, os, sys, urllib.request, urllib.error
 
           api_key = os.environ["GEMINI_API_KEY"].strip()
           tg_token = os.environ["TELEGRAM_BOT_TOKEN"].strip()
@@ -32,15 +32,38 @@ jobs:
               "قانون سخت صداقت: هیچ عدد، قیمت یا نام شرکتی را حدس نزن؛ فقط موارد واقعی و مستند امروز را بنویس و منبع هر خبر را کوتاه ذکر کن."
           )
 
-          url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
-          payload = json.dumps({
-              "contents": [{"parts": [{"text": prompt}]}],
-              "tools": [{"google_search": {}}]
-          }).encode("utf-8")
+          models = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]
+          data = None
+          last_err = ""
 
-          req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
-          with urllib.request.urlopen(req, timeout=90) as resp:
-              data = json.loads(resp.read().decode("utf-8"))
+          for model in models:
+              url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+              payload = json.dumps({
+                  "contents": [{"parts": [{"text": prompt}]}],
+                  "tools": [{"google_search": {}}]
+              }).encode("utf-8")
+              req = urllib.request.Request(
+                  url,
+                  data=payload,
+                  headers={
+                      "Content-Type": "application/json",
+                      "x-goog-api-key": api_key,
+                  },
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=90) as resp:
+                      data = json.loads(resp.read().decode("utf-8"))
+                      print(f"Used model: {model}")
+                      break
+              except urllib.error.HTTPError as e:
+                  body = e.read().decode("utf-8", errors="ignore")
+                  last_err = f"{model} HTTP {e.code}: {body[:300]}"
+                  print(last_err)
+                  continue
+
+          if not data:
+              print("All Gemini models failed:", last_err)
+              sys.exit(1)
 
           parts = data["candidates"][0]["content"]["parts"]
           text = "".join(p.get("text", "") for p in parts).strip()
@@ -52,7 +75,11 @@ jobs:
               chunk = full_msg[i:i+3800]
               tg_payload = json.dumps({"chat_id": tg_chat, "text": chunk}).encode("utf-8")
               tg_req = urllib.request.Request(tg_url, data=tg_payload, headers={"Content-Type": "application/json"})
-              urllib.request.urlopen(tg_req, timeout=30).read()
+              try:
+                  urllib.request.urlopen(tg_req, timeout=30).read()
+              except urllib.error.HTTPError as e:
+                  print("Telegram error:", e.code, e.read().decode("utf-8", errors="ignore"))
+                  sys.exit(1)
 
           print("Report sent successfully.")
           EOF
