@@ -16,31 +16,53 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           python3 - << 'EOF'
-          import json, os, sys, urllib.request, urllib.error
+          import json, os, sys, urllib.request, urllib.error, xml.etree.ElementTree as ET
 
           api_key = os.environ["GEMINI_API_KEY"].strip()
           tg_token = os.environ["TELEGRAM_BOT_TOKEN"].strip()
           tg_chat = os.environ["TELEGRAM_CHAT_ID"].strip()
 
+          feeds = [
+              ("سیمان و کلینکر", "https://news.google.com/rss/search?q=cement+OR+clinker+export+price&hl=en-US&gl=US&ceid=US:en"),
+              ("اوره و پتروشیمی", "https://news.google.com/rss/search?q=urea+OR+fertilizer+export+price&hl=en-US&gl=US&ceid=US:en"),
+              ("مرغ و پای مرغ", "https://news.google.com/rss/search?q=poultry+OR+%22chicken+paws%22+export+import&hl=en-US&gl=US&ceid=US:en"),
+              ("حمل‌ونقل، گمرک و فولاد", "https://news.google.com/rss/search?q=global+freight+OR+customs+tariff+steel+commodities&hl=en-US&gl=US&ceid=US:en"),
+          ]
+
+          news_lines = []
+          for label, feed_url in feeds:
+              try:
+                  req = urllib.request.Request(feed_url, headers={"User-Agent": "Mozilla/5.0"})
+                  with urllib.request.urlopen(req, timeout=20) as resp:
+                      root = ET.fromstring(resp.read())
+                  items = root.findall(".//item")[:3]
+                  news_lines.append(f"=== {label} ===")
+                  for it in items:
+                      title = (it.findtext("title") or "").strip()
+                      pub = (it.findtext("pubDate") or "").strip()[:16]
+                      if title:
+                          news_lines.append(f"- {title} ({pub})")
+              except Exception as e:
+                  print(f"Feed error ({label}): {e}")
+
+          raw_news = "\n".join(news_lines) if news_lines else "No live feed items fetched."
+
           prompt = (
               "تو مدیرعامل اجرایی هوش مصنوعی هلدینگ بازرگانی world export هستی. "
-              "با جستجوی زنده در وب، یک گزارش کوتاه، دقیق و فارسی (حداکثر ۳۵۰۰ کاراکتر، بدون کدهای مارک‌داون مثل ستاره یا زیرخط) "
-              "برای مالک شرکت آماده کن شامل:\n"
-              "1) مهم‌ترین تغییرات روز قیمت یا بازار جهانی: سیمان/کلینکر، اوره و پتروشیمی، مرغ و پای مرغ، اسانس گل محمدی، فولاد و سنگ آهن.\n"
-              "2) مهم‌ترین خبرهای روز گمرکی، تعرفه‌ای یا کرایه حمل بین‌المللی که روی صادرات اثر دارد.\n"
-              "3) یک اقدام پیشنهادی مشخص که نیاز به تایید مالک دارد.\n"
-              "قانون سخت صداقت: هیچ عدد، قیمت یا نام شرکتی را حدس نزن؛ فقط موارد واقعی و مستند امروز را بنویس و منبع هر خبر را کوتاه ذکر کن."
+              "فقط بر اساس تیترهای واقعی و زنده زیر (هیچ عدد یا خبری از خودت نساز)، یک گزارش خیلی کوتاه، دقیق و فارسی "
+              "(حداکثر ۳۰۰۰ کاراکتر، بدون کاراکترهای * و _) برای مالک شرکت بنویس شامل:\n"
+              "1) خلاصه مهم‌ترین خبرهای هر گروه کالایی\n"
+              "2) یک اقدام پیشنهادی که نیاز به تایید مالک دارد.\n\n"
+              f"{raw_news}"
           )
 
-          models = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"]
-          data = None
-          last_err = ""
+          models = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+          ai_text = None
 
           for model in models:
               url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
               payload = json.dumps({
-                  "contents": [{"parts": [{"text": prompt}]}],
-                  "tools": [{"google_search": {}}]
+                  "contents": [{"parts": [{"text": prompt}]}]
               }).encode("utf-8")
               req = urllib.request.Request(
                   url,
@@ -51,24 +73,23 @@ jobs:
                   },
               )
               try:
-                  with urllib.request.urlopen(req, timeout=90) as resp:
+                  with urllib.request.urlopen(req, timeout=60) as resp:
                       data = json.loads(resp.read().decode("utf-8"))
-                      print(f"Used model: {model}")
-                      break
+                  parts = data["candidates"][0]["content"]["parts"]
+                  ai_text = "".join(p.get("text", "") for p in parts).strip()
+                  print(f"AI summary generated with: {model}")
+                  break
               except urllib.error.HTTPError as e:
-                  body = e.read().decode("utf-8", errors="ignore")
-                  last_err = f"{model} HTTP {e.code}: {body[:300]}"
-                  print(last_err)
-                  continue
+                  print(f"{model} HTTP {e.code}: {e.read().decode('utf-8', errors='ignore')[:200]}")
 
-          if not data:
-              print("All Gemini models failed:", last_err)
-              sys.exit(1)
-
-          parts = data["candidates"][0]["content"]["parts"]
-          text = "".join(p.get("text", "") for p in parts).strip()
-          header = "📡 گزارش خودکار ۲۴ ساعته — world export\n\n"
-          full_msg = header + text
+          if ai_text:
+              full_msg = "📡 گزارش هوشمند ۲۴ ساعته — world export\n\n" + ai_text
+          else:
+              full_msg = (
+                  "📡 رادار زنده ۲۴ ساعته — world export\n"
+                  "(نکته: سهمیه رایگان API جمنای در این لحظه پر بود؛ تیترهای زنده بازار ارسال شد)\n\n"
+                  + raw_news
+              )
 
           tg_url = f"https://api.telegram.org/bot{tg_token}/sendMessage"
           for i in range(0, len(full_msg), 3800):
@@ -81,5 +102,5 @@ jobs:
                   print("Telegram error:", e.code, e.read().decode("utf-8", errors="ignore"))
                   sys.exit(1)
 
-          print("Report sent successfully.")
+          print("Report sent successfully to Telegram.")
           EOF
