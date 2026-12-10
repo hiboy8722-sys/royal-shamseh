@@ -1,4 +1,4 @@
-name: Build AI STAKE Royal V17.2 APK
+name: Build World Export V5.0 APK
 
 on:
   push:
@@ -12,11 +12,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract latest ZIP web assets
+      - name: Unzip World Export V5 Package
         run: |
-          ZIP_FILE=$(ls -t *.zip | head -n 1)
-          echo "Using ZIP: $ZIP_FILE"
-          unzip -o "$ZIP_FILE" "www/*" -d .
+          unzip -o World_Export_v5_GitHub_APK_Update.zip -d app_src
+          rm -rf www
+          cp -r app_src/www ./www
 
       - name: Set up Node.js 20
         uses: actions/setup-node@v4
@@ -33,10 +33,10 @@ jobs:
         run: |
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init "AI STAKE Royal" "com.aistake.royalshamseh" --web-dir www
+          npx cap init "World Export" "com.aistake.royalshamseh" --web-dir www
           npx cap add android
 
-      - name: Apply Icons, Biometric & Native Android Back Handler
+      - name: Apply Launcher Icons & Biometric Bridge
         run: |
           python3 -m pip install --quiet pillow
           python3 - << 'PYEOF'
@@ -73,7 +73,6 @@ jobs:
 
           import android.os.Bundle;
           import android.webkit.JavascriptInterface;
-          import androidx.activity.OnBackPressedCallback;
           import androidx.annotation.NonNull;
           import androidx.biometric.BiometricManager;
           import androidx.biometric.BiometricPrompt;
@@ -88,7 +87,7 @@ jobs:
                   if (this.bridge != null && this.bridge.getWebView() != null) {
                       this.bridge.getWebView().addJavascriptInterface(new BiometricBridge(), "AndroidBiometric");
                   }
-                  getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+                  getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
                       @Override
                       public void handleOnBackPressed() {
                           if (bridge != null && bridge.getWebView() != null) {
@@ -125,8 +124,8 @@ jobs:
                                   }
                               });
                           BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
-                              .setTitle("AI STAKE Royal V17.2")
-                              .setSubtitle("احراز هویت با اثر انگشت یا تشخیص چهره / چشم")
+                              .setTitle("World Export V5.0")
+                              .setSubtitle("احراز هویت با اثر انگشت یا تشخیص چهره")
                               .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG | BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL)
                               .build();
                           prompt.authenticate(info);
@@ -142,10 +141,10 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk ../AI_STAKE_Royal_V17.2.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../World_Export_v5.0.apk
 
       - name: Upload Built APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AI_STAKE_Royal_V17.2_APK
-          path: AI_STAKE_Royal_V17.2.apk
+          name: World_Export_v5.0_APK
+          path: World_Export_v5.0.apk
