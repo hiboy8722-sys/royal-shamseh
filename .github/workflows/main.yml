@@ -1,4 +1,4 @@
-name: Build World Export V5.1 APK
+name: Build AI STAKE Royal V17.3 VPS APK
 
 on:
   push:
@@ -12,9 +12,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unzip World Export V5.1 Package
+      - name: Unzip App Package
         run: |
-          ZIP_FILE=$(ls World_Export_v5*.zip 2>/dev/null | head -n 1)
+          ZIP_FILE=$(ls AI_STAKE_Royal_V17.3*.zip 2>/dev/null | head -n 1)
           if [ -z "$ZIP_FILE" ]; then
             ZIP_FILE=$(ls *.zip 2>/dev/null | head -n 1)
           fi
@@ -38,7 +38,7 @@ jobs:
         run: |
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init "World Export V5" "com.worldexport.v5" --web-dir www
+          npx cap init "AI STAKE Royal" "com.aistake.royalshamseh" --web-dir www
           npx cap add android
 
       - name: Apply Launcher Icons & Biometric Bridge
@@ -74,7 +74,7 @@ jobs:
 
           MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
           cat << 'JAVAEOF' > "$MAIN_ACT"
-          package com.worldexport.v5;
+          package com.aistake.royalshamseh;
 
           import android.os.Bundle;
           import android.webkit.JavascriptInterface;
@@ -129,7 +129,7 @@ jobs:
                                   }
                               });
                           BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
-                              .setTitle("World Export V5.1")
+                              .setTitle("AI STAKE Royal")
                               .setSubtitle("احراز هویت با اثر انگشت یا تشخیص چهره")
                               .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG | BiometricManager.Authenticators.BIOMETRIC_WEAK | BiometricManager.Authenticators.DEVICE_CREDENTIAL)
                               .build();
@@ -146,10 +146,10 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk ../World_Export_v5.1.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../AI_STAKE_Royal_V17.3_VPS.apk
 
       - name: Upload Built APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: World_Export_v5.1_APK
-          path: World_Export_v5.1.apk
+          name: AI_STAKE_Royal_V17.3_VPS_APK
+          path: AI_STAKE_Royal_V17.3_VPS.apk
