@@ -14,7 +14,12 @@ jobs:
 
       - name: Unzip World Export V5 Package
         run: |
-          unzip -o World_Export_v5_GitHub_APK_Update.zip -d app_src
+          ZIP_FILE=$(ls World_Export_v5_GitHub_APK_Update*.zip 2>/dev/null | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            ZIP_FILE=$(ls *.zip 2>/dev/null | head -n 1)
+          fi
+          echo "Using zip: $ZIP_FILE"
+          unzip -o "$ZIP_FILE" -d app_src
           rm -rf www
           cp -r app_src/www ./www
 
